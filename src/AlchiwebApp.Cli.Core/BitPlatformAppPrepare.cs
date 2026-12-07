@@ -169,7 +169,7 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
             return;
         }
 
-        await ReplaceTextAsync($@"{ProjectName}.Server.Shared", $@"{ProjectName}.Server.Core", matchCase, expectedReplacements: 29);
+        await ReplaceTextAsync($@"{ProjectName}.Server.Shared", $@"{ProjectName}.Server.Core", matchCase, expectedReplacements: 45);
     }
     private async Task RenameSharedProjectAsync(bool matchCase = false)
     {
@@ -187,11 +187,11 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
         await ReplaceTextAsync($@"Shared\{ProjectName}.Shared", $@"{ProjectName}.Core\{ProjectName}.Core", matchCase, expectedReplacements: 3);
         await ReplaceTextAsync($@"Shared\\{ProjectName}.Shared", $@"{ProjectName}.Core\\{ProjectName}.Core", matchCase, expectedReplacements: 1);
 
-        await ReplaceTextAsync($@"{ProjectName}.Shared", $@"{ProjectName}.Core", matchCase, expectedReplacements: 322);
+        await ReplaceTextAsync($@"{ProjectName}.Shared", $@"{ProjectName}.Core", matchCase, expectedReplacements: 377);
 
-        await ReplaceTextAsync($@"Shared/", $@"{ProjectName}.Core/", matchCase, expectedReplacements: 59, filters: ["*.cs", "*.md", "*.sln*"]);
+        await ReplaceTextAsync($@"Shared/", $@"{ProjectName}.Core/", matchCase, expectedReplacements: 63, filters: ["*.cs", "*.md", "*.sln*"]);
         await ReplaceTextAsync($@"Shared""", $@"{ProjectName}.Core""", matchCase, expectedReplacements: 1, filters: ["*.sln*"]);
-        await ReplaceTextAsync($@"Shared`", $@"{ProjectName}.Core`", matchCase, expectedReplacements: 3, filters: ["*.md"]);
+        await ReplaceTextAsync($@"Shared`", $@"{ProjectName}.Core`", matchCase, expectedReplacements: 2, filters: ["*.md"]);
 
         await ReplaceTextAsync($@"Shared project to", $@"shared project (`{ProjectName}.Core`) to", matchCase, expectedReplacements: 1);
 
@@ -200,15 +200,15 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
             "ISharedServiceCollectionExtensions", "ICoreServiceCollectionExtensions", matchCase, 7);
         await RenameCSharpCodeFile(
             Path.Combine("src", "Server", $"{ProjectName}.Server.Core"),
-            "ServerSharedSettings", "ServerCoreSettings", matchCase, 16);
+            "ServerSharedSettings", "ServerCoreSettings", matchCase, 18);
         await RenameCSharpCodeFile(
             Path.Combine("src", $"{ProjectName}.Core"),
-            "SharedSettings", "CoreSettings", matchCase, 7);
+            "SharedSettings", "CoreSettings", matchCase, 10);
         await RenameCSharpCodeFile(
             Path.Combine("src", $"{ProjectName}.Core", "Infrastructure", "Services"),
-            "SharedExceptionHandler", "CoreExceptionHandler", matchCase, 16);
-        await ReplaceTextAsync("AddSharedConfigurations", "AddCoreConfigurations", matchCase, matchWholeWord: true, expectedReplacements: 2);
-        await ReplaceTextAsync("AddSharedProjectServices", "AddCoreProjectServices", matchCase, matchWholeWord: true, expectedReplacements: 5);
+            "SharedExceptionHandler", "CoreExceptionHandler", matchCase, 17);
+        await ReplaceTextAsync("AddSharedConfigurations", "AddCoreConfigurations", matchCase, matchWholeWord: true, expectedReplacements: 3);
+        await ReplaceTextAsync("AddSharedProjectServices", "AddCoreProjectServices", matchCase, matchWholeWord: true, expectedReplacements: 6);
         await ReplaceTextAsync("AddServerSharedServices", "AddServerCoreServices", matchCase, matchWholeWord: true, expectedReplacements: 3);
 
     }
@@ -227,7 +227,7 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
                 [launchSettingsFilename, csprojFilename],
                 expectedReplacements: 5);
         }
-        if (sourceForwardPorts?.Length != 6 || bitPlatformForwardPorts?.Length != 6)
+        if (sourceForwardPorts?.Length != 7 || bitPlatformForwardPorts?.Length != 7)
         {
             Errors.Add($@"Forward ports error.");
             return;
@@ -238,10 +238,11 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
             [1, null, 0, 0, 1 ],
             [1, null, 0, 0, 1 ],
             [1, null, 0, 0, 1 ],
+            [1, null, 0, 0, 1 ],
             [0, null, 0, 0, 0 ],
             [1, null, 0, 1, 6 ]
             ];
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 7; i++)
         {
             if (sourceForwardPorts[i] != bitPlatformForwardPorts[i])
             {
@@ -294,11 +295,17 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
             string devContainerJson = File.ReadAllText(Path.Combine(projectPath, devContainerFilename));
             var jsonDocument = JsonSerializer.Deserialize<JsonDocument>(devContainerJson);
             forwardPorts = jsonDocument?.RootElement.GetProperty("forwardPorts").EnumerateArray().Select(elem => elem.GetInt32()).ToArray();
-            if (forwardPorts == null || forwardPorts.Length != 6)
+            if (forwardPorts == null || forwardPorts.Length < 6 || forwardPorts.Length > 7)
             {
-                Errors.Add($@"The ""forwardPorts"" has not 6 ports in the JSON file ""{devContainerFilename}"".");
+                Errors.Add($@"The ""forwardPorts"" has not 6 or 7 ports in the JSON file ""{devContainerFilename}"".");
             }
+            else
+                if (forwardPorts.Length == 6)
+                {
+                    forwardPorts = [ forwardPorts[0], forwardPorts[1], forwardPorts[2], 0, forwardPorts[3], forwardPorts[4], forwardPorts[5] ];
+                }
         }
+
         catch (Exception)
         {
             Errors.Add($@"Error in the JSON file ""{devContainerFilename}"".");
@@ -335,7 +342,7 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
             Path.Combine(sourceServerApiPath, "Features"),
             Path.Combine(sourceServerCorePath, "Features"),
             true,
-            [ "Controller.", "Endpoints.cs", "SelectExpandWrapper"]
+            [ "Controller.", "Endpoints.cs", "SelectExpandWrapper", "ApiBitFabricSettings.cs"]
             );
 
         // Move some extensions files (in /Instrastructure/Extension) from Core project to Server.Core project
@@ -510,6 +517,14 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
             var firstPackageReferenceItemGroup = serverCoreProject.Elements("ItemGroup")?.Where(ig => ig.Element("PackageReference") != null)?.FirstOrDefault();
             if (firstPackageReferenceItemGroup != null)
             {
+                var firstPropertyGroup = serverCoreProject.Element("PropertyGroup");
+                if (firstPropertyGroup != null)
+                {
+                    var openApiGenerateDocumentsOnBuild = new XElement("OpenApiGenerateDocumentsOnBuild");
+                    openApiGenerateDocumentsOnBuild.SetValue("false");
+                    firstPropertyGroup.Add(openApiGenerateDocumentsOnBuild);
+                }
+
                 var firstUsingItemGroup = serverCoreProject.Elements("ItemGroup")?.Where(ig => ig.Element("Using") != null)?.FirstOrDefault();
                 var firstEmbeddedResourceItemGroup = serverCoreProject.Elements("ItemGroup")?.Where(ig => ig.Element("EmbeddedResource") != null)?.FirstOrDefault();
 
@@ -524,6 +539,8 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
                     firstPackageReferenceItemGroup.AddAfterSelf(firstEmbeddedResourceItemGroup);
                 }
                 serverCoreProject.Attribute("Sdk")?.SetValue("Microsoft.NET.Sdk.Razor");
+
+
 
                 var newElement = new XElement("Using");
                 newElement.SetAttributeValue("Include", "Microsoft.AspNetCore.Http");
@@ -560,6 +577,9 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
                     firstPackageReferenceItemGroup.AddBeforeSelf(firstUsingItemGroup);
                 }
                 var newElement = new XElement("Using");
+                newElement.SetAttributeValue("Include", "Bit.BlazorUI");
+                firstUsingItemGroup.Add(newElement);
+                newElement = new XElement("Using");
                 newElement.SetAttributeValue("Include", "Microsoft.Extensions.Options");
                 firstUsingItemGroup.Add(newElement);
                 newElement = new XElement("Using");
@@ -595,7 +615,6 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
                 newElement = new XElement("Using");
                 newElement.SetAttributeValue("Include", "ZiggyCreatures.Caching.Fusion");
                 firstUsingItemGroup.Add(newElement);
-
 
                 newElement = new XElement("Using");
                 newElement.SetAttributeValue("Include", $"{ProjectName}.Core.Features.Attachments");
@@ -811,7 +830,7 @@ public partial class BitPlatformAppPrepare : BitPlatformApp
             targetResourcesDirectory = targetResourcesDirectory.Replace('/', '\\');
             sourceResourcesDirectory = sourceResourcesDirectory.Replace('/', '\\');
             var targetResourcesDirectoryWithDot = targetResourcesDirectory.Replace('\\', '.');
-            
+
             foreach (var item in sourceItems)
             {
                 var attributeWithResourcesPath = item.Attribute("Update");

@@ -32,9 +32,9 @@
         <PackageProjectUrl>https://github.com/alchiweb/AlchiwebApp</PackageProjectUrl>
 
         <!-- Version -->
-        <ReleaseVersion>0.7.0.1</ReleaseVersion>
+        <ReleaseVersion>1.0.0.0</ReleaseVersion>
         <PackageVersion>$(ReleaseVersion)</PackageVersion>
-        <PackageReleaseNotes>based on BitPlatform v10.7.0</PackageReleaseNotes>
+        <PackageReleaseNotes>based on BitPlatform v11.0.0</PackageReleaseNotes>
         <Version Condition=" '$(Configuration)' == 'Release' ">$([System.String]::Copy($(ReleaseVersion)).Replace('-pre-', '.'))</Version>
         <Version Condition=" '$(Configuration)' == 'Debug' ">$([System.String]::Copy($(ReleaseVersion)).Replace('-pre-', '.'))</Version>
         <Deterministic>true</Deterministic>

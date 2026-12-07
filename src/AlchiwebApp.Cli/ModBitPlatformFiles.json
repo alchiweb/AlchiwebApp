@@ -156,7 +156,7 @@
         },
         {
             "filename": "src\\Server\\Alchiweb-App1.Server.AppHost\\Program.cs",
-            "searchText": "if (builder.ExecutionContext.IsRunMode)",
+            "searchText": "await builder",
             "replaceText": "#if ALCHIWEBAPP_AI_OLLAMA\n$1var ollama = builder.AddOllama(\"ollama\")\n$1    .WithDataVolume()\n$1    //.WithGPUSupport()\n$1    .WithLifetime(ContainerLifetime.Persistent); // Keep the container running when the app exits\n$1var mistral = ollama.AddModel(\"mistral\", \"mistral:7b\");\n$1serverApiProject.WithReference(mistral).WaitFor(mistral);\n#endif",
             "action": "add.before"
         },
@@ -165,6 +165,12 @@
             "searchText": "app.ConfigureMiddlewares();",
             "replaceText": "#if ALCHIWEBAPP\n$1app.ConfigureBusinessMiddlewares();\n#endif",
             "action": "add.after"
+        },
+        {
+            "filename": "src\\Server\\Alchiweb-App1.Server.Api\\Program.Middlewares.cs",
+            "searchText": "using Alchiweb-App1.Server.Core.Features.Diagnostic;",
+            "replaceText": "$1using Alchiweb-App1.Server.Api.Features.Diagnostic;",
+            "action": "core.modify"
         },
         {
             "filename": "src\\Client\\Alchiweb-App1.Client.Core\\Components\\Layout\\MainLayout.razor.items.cs",
@@ -186,9 +192,15 @@
             "action": "modify"
         },
         {
+            "filename": "src\\Server\\Alchiweb-App1.Server.Core\\Infrastructure\\DevMcp\\DevMcpServiceCollectionExtensions.cs",
+            "searchText": "Version = typeof(Alchiweb-App1.Server.Core.Program)¦(¦.¦*¦),",
+            "replaceText": "$1Version = typeof(DevMcpDiagnosticTools)$2,\n//$0",
+            "action": "modify"
+        },
+        {
             "filename": "src\\Server\\Alchiweb-App1.Server.Core\\Infrastructure\\SignalR\\AppChatbot.cs",
-            "searchText": "var path = AttachmentController.GetFilePath(appSettings, attachmentId.Value, AttachmentKind.AiChatImage);",
-            "replaceText": "$1var path = IAttachmentController.GetFilePath(appSettings, attachmentId.Value, AttachmentKind.AiChatImage);",
+            "searchText": "var path = AttachmentController.GetFilePath(appSettings, attachmentId, AttachmentKind.AiChatImage);",
+            "replaceText": "$1var path = IAttachmentController.GetFilePath(appSettings, attachmentId, AttachmentKind.AiChatImage);",
             "action": "core.modify"
         },
         {
@@ -213,6 +225,12 @@
             "filename": "src\\Server\\Alchiweb-App1.Server.Api\\Features\\Diagnostic\\DiagnosticController.cs",
             "searchText": "¦(¦.¦*¦) AttachmentController.MaxUploadSizeBytes;",
             "replaceText": "$1$2 IAttachmentController.MaxUploadSizeBytes;",
+            "action": "core.modify"
+        },
+        {
+            "filename": "src\\Server\\Alchiweb-App1.Server.Api\\Features\\Diagnostic\\ApiBitFabricSettings.cs",
+            "searchText": "¦(¦.¦*¦)IdentityController¦(¦.¦*¦)",
+            "replaceText": "$1$2IIdentityController$3",
             "action": "core.modify"
         },
         {
